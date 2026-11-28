@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNM ⚡ — Barada Network Maps</title>
+
+  <!-- Google Fonts: Inter, Plus Jakarta Sans, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvas: '#F5F7FB',
+            limepop: '#3978E8',
+            skyvibe: '#3978E8',
+            cobalt: '#3978E8',
+            coral: '#EF4444',
+            lilac: '#E96CA8',
+            butter: '#FFF4E6',
+            ink: '#1E293B',
+            saasblue: '#3978E8',
+            saaspink: '#E96CA8',
+            saasorange: '#F59A38',
+          },
+          boxShadow: {
+            'bento': '0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 25px -5px rgba(15, 23, 42, 0.06)',
+            'pop': '0 4px 16px -2px rgba(15, 23, 42, 0.08)',
+            'pop-sm': '0 1px 3px rgba(15, 23, 42, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- SheetJS (Excel .xlsx Export) & JSZip (KMZ Export/Import) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body class="bg-canvas text-ink font-sans antialiased selection:bg-limepop selection:text-ink overflow-hidden h-screen flex flex-col">
+
+  <!-- LOGIN SCREEN OVERLAY (BNM - Barada Network Maps) -->
+  <div id="loginScreen" class="fixed inset-0 z-[100] bg-[#F5F7FB] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-bento p-6 sm:p-8 space-y-6">
+      <!-- Brand Header -->
+      <div class="border-b border-slate-200 pb-5 space-y-2.5">
+        <div class="inline-flex h-10 px-3.5 rounded-xl bg-[#3978E8] text-white items-center justify-center gap-2 shadow-sm">
+          <i data-lucide="radar" class="w-4 h-4 text-white"></i>
+          <span class="font-display font-bold text-sm tracking-wider uppercase">BNM GIS</span>
+        </div>
+        <h1 class="font-display font-bold text-2xl sm:text-3xl text-[#1E293B] tracking-tight leading-tight">Barada Network Maps</h1>
+        <p class="text-xs text-[#64748B] font-medium">Platform Manajemen Infrastruktur Fiber &amp; Monitoring OLT</p>
+      </div>
+
+      <!-- Error Alert -->
+      <div id="loginError" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-600 flex items-center gap-2">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+        <span id="loginErrorText">Username atau password salah.</span>
+      </div>
+
+      <!-- Login Form -->
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#1E293B] mb-1.5">Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginUsername" required autocomplete="username" placeholder="Masukkan username..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] focus:ring-2 focus:ring-[#3978E8]/15 focus:bg-white text-sm font-medium text-[#1E293B] outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#1E293B] mb-1.5">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan password..." class="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] focus:ring-2 focus:ring-[#3978E8]/15 focus:bg-white text-sm font-medium text-[#1E293B] outline-none" />
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1E293B]">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-display font-semibold text-sm shadow-sm flex items-center justify-center gap-2">
+          <span>Masuk ke Workspace</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <!-- Demo Account Quick Fill -->
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div class="text-[11px] font-semibold text-[#3978E8] flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Akun Uji Coba (Klik untuk isi otomatis)
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="fillDemoLogin('barada', 'barada')" class="p-2.5 rounded-xl bg-white hover:border-[#3978E8] border border-slate-200 text-left">
+            <div class="text-[11px] font-semibold text-[#1E293B]">Supervisor</div>
+            <div class="text-[10px] font-mono text-[#64748B]">barada / barada</div>
+          </button>
+          <button type="button" onclick="fillDemoLogin('budi.teknisi', 'budi123')" class="p-2.5 rounded-xl bg-white hover:border-[#E96CA8] border border-slate-200 text-left">
+            <div class="text-[11px] font-semibold text-[#1E293B]">Teknisi</div>
+            <div class="text-[10px] font-mono text-[#64748B]">budi.teknisi / budi123</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP NAVBAR -->
+  <header class="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-3 z-30 shrink-0 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <!-- Brand: BNM (Barada Network Maps) -->
+    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <button type="button" onclick="toggleMobileWorkspace()" id="mobileWorkspaceBtn" title="Buka Menu Workspace" class="lg:hidden h-9 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center gap-1.5 shrink-0">
+        <i data-lucide="menu" class="w-4 h-4 text-[#1E293B]"></i>
+        <span class="text-xs font-semibold hidden sm:inline">Menu</span>
+      </button>
+      <div class="h-9 px-3 rounded-xl bg-[#3978E8] text-white flex items-center justify-center gap-1.5 shrink-0 shadow-sm">
+        <i data-lucide="radar" class="w-4 h-4 text-white"></i>
+        <span class="font-display font-bold text-sm tracking-wide">BNM</span>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="font-display font-bold text-sm sm:text-base lg:text-lg text-[#1E293B] tracking-tight leading-none truncate">Barada Network Maps</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EFF6FF] text-[#3978E8] border border-[#3978E8]/20">
+            Enterprise GIS
+          </span>
+        </div>
+        <p class="text-[11px] text-[#64748B] font-medium hidden sm:block mt-0.5">FTTH Infrastructure &amp; Real-Time OLT Platform</p>
+      </div>
+    </div>
+
+    <!-- Global Search Bar (Desktop) -->
+    <div class="hidden md:flex flex-1 max-w-md relative">
+      <div class="relative w-full">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input
+          id="globalSearchInput"
+          type="text"
+          placeholder="Cari pelanggan, ODP, OLT, desa, atau tempat..."
+          class="w-full pl-10 pr-20 py-2 rounded-xl bg-slate-100/80 border border-slate-200 focus:border-[#3978E8] focus:ring-2 focus:ring-[#3978E8]/15 focus:bg-white text-sm font-medium outline-none"
+        />
+        <kbd class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono font-medium text-slate-400 bg-white px-2 py-0.5 rounded-md border border-slate-200">
+          Ctrl K
+        </kbd>
+      </div>
+      <!-- Search Dropdown -->
+      <div id="searchDropdown" class="hidden absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-bento p-2 z-50 max-h-80 overflow-y-auto">
+      </div>
+    </div>
+
+    <!-- Right Controls: Role Switcher + Notif + Profile -->
+    <div class="flex items-center gap-2">
+      <!-- Persona / Role Switcher -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button onclick="switchRole('supervisor')" id="btnRoleSupervisor" class="role-pill px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-white text-[#1E293B] shadow-sm">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#3978E8]"></i>
+          <span class="hidden sm:inline">Supervisor</span>
+        </button>
+        <button onclick="switchRole('teknisi')" id="btnRoleTeknisi" class="role-pill px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-[#64748B] hover:text-[#1E293B]">
+          <i data-lucide="hard-hat" class="w-3.5 h-3.5 text-[#F59A38]"></i>
+          <span class="hidden sm:inline">Teknisi</span>
+        </button>
+      </div>
+
+      <!-- Notification Bell -->
+      <button onclick="showToast('3 Change Request baru menunggu review kamu! 👀', 'info')" class="relative w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center">
+        <i data-lucide="bell" class="w-4 h-4 text-[#1E293B]"></i>
+        <span id="notifBadge" class="absolute -top-1 -right-1 w-4.5 h-4.5 min-w-[18px] px-1 rounded-full bg-[#F59A38] text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">3</span>
+      </button>
+
+      <!-- User Avatar + Logout -->
+      <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Barada&backgroundColor=dbeafe" alt="Avatar" class="hidden sm:block w-9 h-9 rounded-xl border border-slate-200 bg-[#EFF6FF]" />
+        <div class="hidden sm:block leading-tight">
+          <div id="userNameLabel" class="text-xs font-semibold text-[#1E293B]">Barada</div>
+          <div id="userScopeLabel" class="text-[10px] font-mono text-[#64748B]">All Areas • Full</div>
+        </div>
+        <button onclick="logoutUser()" title="Logout" class="px-3 py-2 rounded-xl bg-white hover:bg-red-50 text-red-600 border border-slate-200 hover:border-red-200 text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- MOBILE WORKSPACE BACKDROP -->
+    <div id="mobileWorkspaceBackdrop" onclick="closeMobileWorkspace()" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR (Desktop Collapsible & Mobile Drawer) -->
+    <aside id="desktopSidebar" class="hidden lg:flex w-64 bg-white border-r border-slate-200 flex-col justify-between p-3.5 shrink-0 z-50 transition-all duration-200 overflow-y-auto">
+      <div class="space-y-5">
+        <!-- Collapse Toggle Header -->
+        <div class="flex items-center justify-between px-2">
+          <p class="sidebar-label text-[11px] font-semibold uppercase tracking-wider text-slate-400">Workspace</p>
+          <div class="flex items-center gap-1 ml-auto">
+            <button onclick="toggleSidebar()" id="sidebarToggleBtn" title="Ciutkan / Lebarkan Sidebar" class="hidden lg:flex w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 items-center justify-center">
+              <i id="sidebarToggleIcon" data-lucide="panel-left-close" class="w-4 h-4"></i>
+            </button>
+            <button onclick="closeMobileWorkspace()" title="Tutup Workspace" class="lg:hidden w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-red-50 hover:text-red-600 flex items-center justify-center">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nav Menu -->
+        <nav class="space-y-1">
+          <button onclick="switchTab('map')" id="nav-map" title="Peta Jaringan" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium">
+            <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Peta Jaringan</span>
+            <span class="sidebar-label ml-auto text-[10px] font-semibold bg-white/20 text-white px-2 py-0.5 rounded-full">LIVE</span>
+          </button>
+          <button onclick="switchTab('areas')" id="nav-areas" title="Scope Wilayah" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium">
+            <i data-lucide="map-pinned" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Scope Wilayah</span>
+          </button>
+          <button onclick="switchTab('assets')" id="nav-assets" title="Data Inventaris Aset" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium">
+            <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Data Aset</span>
+          </button>
+          <button onclick="switchTab('olt')" id="nav-olt" title="Manajemen & Integrasi OLT" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium">
+            <i data-lucide="server" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Integrasi OLT</span>
+          </button>
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" title="Dashboard KPI" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium">
+            <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Dashboard KPI</span>
+          </button>
+          <button onclick="switchTab('approvals')" id="nav-approvals" title="Approval Center" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium">
+            <i data-lucide="git-pull-request" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Approval Center</span>
+            <span id="sidebarApprovalCount" class="sidebar-label ml-auto text-[10px] font-bold bg-[#F59A38] text-white px-2 py-0.5 rounded-full">3</span>
+          </button>
+          <button onclick="switchTab('audit')" id="nav-audit" title="Manajemen User & Audit Log" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium">
+            <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Akses &amp; Audit Log</span>
+          </button>
+        </nav>
+
+        <!-- Area Scope Card -->
+        <div id="sidebarAreaCard" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-[#3978E8] flex items-center gap-1">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Area Tugas
+            </span>
+            <span class="text-[10px] font-medium bg-[#EFF6FF] px-2 py-0.5 rounded-full text-[#3978E8] border border-[#3978E8]/20">RBAC Active</span>
+          </div>
+          <p id="areaScopeDesc" class="text-xs font-medium text-[#1E293B]">Kebumen Kota, Pejagoan, Karanganyar (Semua Area)</p>
+          <div class="mt-2.5 flex flex-wrap gap-1" id="permissionChips">
+            <span class="text-[10px] font-mono bg-white px-2 py-0.5 rounded-md border border-slate-200 text-[#64748B]">map.view</span>
+            <span class="text-[10px] font-mono bg-white px-2 py-0.5 rounded-md border border-slate-200 text-[#64748B]">odp.edit</span>
+            <span class="text-[10px] font-mono bg-white px-2 py-0.5 rounded-md border border-slate-200 text-[#64748B]">audit.view</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action CTA -->
+      <div class="space-y-2.5 pt-3 border-t border-slate-100">
+        <button onclick="openAddModal()" title="Tambah Aset / Titik" class="w-full py-2.5 px-3 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-display font-semibold text-sm shadow-sm flex items-center justify-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="quickAddLabel" class="sidebar-label truncate">Tambah Aset / Titik</span>
+        </button>
+        <div id="sidebarSyncStatus" class="flex items-center justify-between px-2 text-[11px] text-[#64748B] font-medium">
+          <span class="sidebar-label">Sync: Baru saja</span>
+          <span class="flex items-center gap-1.5 text-emerald-600 font-semibold mx-auto lg:mx-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="sidebar-label">Online</span>
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 relative overflow-hidden flex flex-col">
+
+      <!-- TAB 1: MAP WORKSPACE -->
+      <section id="tab-map" class="flex-1 relative flex overflow-hidden">
+        <!-- Leaflet Map Container -->
+        <div id="map" class="flex-1 h-full w-full z-0"></div>
+
+        <!-- Floating Top Map Controls (Search Mobile + Layer Toggles) -->
+        <div class="absolute top-3 left-3 right-3 z-30 pointer-events-none flex flex-col gap-2.5">
+          <!-- Mobile Search -->
+          <div class="md:hidden pointer-events-auto relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="mobileSearchInput"
+              type="text"
+              placeholder="Cari aset, desa, kabupaten, tempat..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-pop-sm text-sm font-medium outline-none focus:border-[#3978E8]"
+            />
+            <div id="mobileSearchDropdown" class="hidden absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-bento p-2 z-50 max-h-72 overflow-y-auto"></div>
+          </div>
+
+          <!-- Pick Point Banner (Muncul saat mode tempel titik di peta) -->
+          <div id="pickModeBanner" class="hidden pointer-events-auto self-center px-4 py-2.5 rounded-xl bg-[#FFF4E6] border border-[#F59A38]/40 shadow-pop flex items-center gap-3 text-xs font-semibold text-[#1E293B]">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="crosshair" class="w-4 h-4 text-[#F59A38] animate-pulse"></i>
+              Klik lokasi di peta untuk menempelkan titik aset
+            </span>
+            <button onclick="cancelPickOnMap()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-[11px]">Batal</button>
+          </div>
+
+          <!-- Draw / Edit Area Polygon Banner -->
+          <div id="editAreaBanner" class="hidden pointer-events-auto self-center px-4 py-2.5 rounded-xl bg-[#EFF6FF] border border-[#3978E8]/30 shadow-pop flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#1E293B]">
+            <span id="editAreaBannerText" class="flex items-center gap-1.5">
+              <i data-lucide="pentagon" class="w-4 h-4 text-[#3978E8]"></i>
+              Klik titik-titik di peta untuk menggambar poligon wilayah (min. 3 titik)
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="undoDrawPolygonPoint()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-[11px]">↩ Undo</button>
+              <button onclick="saveDrawnPolygon()" id="btnSavePolygon" class="px-3 py-1 rounded-lg bg-[#3978E8] text-white hover:bg-[#2563EB] text-[11px] font-semibold">Selesai & Simpan ✅</button>
+              <button onclick="cancelDrawPolygon()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-[11px]">Batal</button>
+            </div>
+          </div>
+
+          <!-- Draw Cable Route Banner (Seperti Ukur Jarak Google Maps) -->
+          <div id="drawCableBanner" class="hidden pointer-events-auto self-center px-4 py-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-[#3978E8]/30 shadow-pop flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#1E293B]">
+            <span id="drawCableBannerText" class="flex items-center gap-1.5 text-[#1E293B]">
+              <i data-lucide="ruler" class="w-4 h-4 text-[#3978E8]"></i>
+              Klik titik jalur kabel di peta (0 titik • 0 m)
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="undoDrawCablePoint()" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100 text-[11px]">↩ Undo</button>
+              <button onclick="saveDrawnCableRoute()" class="px-3 py-1 rounded-lg bg-[#3978E8] text-white hover:bg-[#2563EB] text-[11px] font-semibold">Selesai & Simpan ✅</button>
+              <button onclick="cancelDrawCableRoute()" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100 text-[11px]">Batal</button>
+            </div>
+          </div>
+
+          <!-- Unified Map Control Dropdown (Layer/Hide Aset + Wilayah + Icon Marker + Import/Export) -->
+          <div class="pointer-events-auto flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 pb-1">
+              <div class="relative shrink-0" id="assetLayerDropdownWrap">
+                <button onclick="toggleAssetLayerMenu()" id="assetLayerDropdownBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white/95 backdrop-blur-md hover:bg-slate-50 shadow-pop-sm flex items-center gap-2">
+                  <i data-lucide="layers" class="w-3.5 h-3.5 text-[#3978E8]"></i>
+                  <span>Layer / Hide Aset</span>
+                  <span id="assetLayerCountBadge" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-[#EFF6FF] text-[#3978E8] font-bold">7/7</span>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </button>
+
+                <div id="assetLayerMenu" class="hidden absolute left-0 mt-2 w-72 max-h-[60vh] sm:max-h-[70vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 z-50 p-3 space-y-2.5 shadow-bento">
+                  <!-- Section 1: Scope Wilayah -->
+                  <div class="pb-2.5 border-b border-slate-100 space-y-1.5">
+                    <div class="px-1 text-[10px] font-semibold text-[#64748B] uppercase tracking-wider">Pilihan Wilayah (Scope)</div>
+                    <select id="mapScopeSelect" onchange="selectAreaScope(this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[#1E293B] outline-none cursor-pointer focus:border-[#3978E8]">
+                      <option value="ALL">🌐 Semua Wilayah</option>
+                      <option value="Kebumen Kota">📍 Scope: Kebumen Kota</option>
+                      <option value="Pejagoan">📍 Scope: Pejagoan</option>
+                      <option value="Karanganyar">📍 Scope: Karanganyar</option>
+                    </select>
+                  </div>
+
+                  <!-- Section 2: Tampilkan / Hide Aset -->
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between px-1 pb-1 border-b border-slate-100">
+                      <span class="text-[10px] font-semibold text-[#64748B] uppercase tracking-wider">Tampilkan / Hide Aset</span>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="setAllMapLayers(true)" class="text-[10px] font-semibold text-[#3978E8] hover:underline">Semua</button>
+                        <span class="text-slate-300">|</span>
+                        <button type="button" onclick="setAllMapLayers(false)" class="text-[10px] font-semibold text-red-500 hover:underline">Hide</button>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50">
+                      <label class="flex items-center gap-2 text-xs font-medium text-[#1E293B] cursor-pointer flex-1">
+                        <input type="checkbox" id="chk-layer-customers" checked onchange="toggleLayer('customers', this.checked)" class="accent-[#3978E8] rounded" />
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span>Pelanggan</span>
+                      </label>
+                      <button type="button" onclick="openAssetListModal('customers')" title="Lihat daftar Pelanggan" id="count-customers" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-[#3978E8] hover:text-white text-[#64748B]">(6)</button>
+                    </div>
+
+                    <div class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50">
+                      <label class="flex items-center gap-2 text-xs font-medium text-[#1E293B] cursor-pointer flex-1">
+                        <input type="checkbox" id="chk-layer-odps" checked onchange="toggleLayer('odps', this.checked)" class="accent-[#3978E8] rounded" />
+                        <span class="w-2.5 h-2.5 rounded-sm bg-[#E96CA8]"></span>
+                        <span>ODP</span>
+                      </label>
+                      <button type="button" onclick="openAssetListModal('odps')" title="Lihat daftar ODP" id="count-odps" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-[#3978E8] hover:text-white text-[#64748B]">(4)</button>
+                    </div>
+
+                    <div class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50">
+                      <label class="flex items-center gap-2 text-xs font-medium text-[#1E293B] cursor-pointer flex-1">
+                        <input type="checkbox" id="chk-layer-odcs" checked onchange="toggleLayer('odcs', this.checked)" class="accent-[#3978E8] rounded" />
+                        <span class="w-2.5 h-2.5 rotate-45 bg-[#3978E8]"></span>
+                        <span>ODC</span>
+                      </label>
+                      <button type="button" onclick="openAssetListModal('odcs')" title="Lihat daftar ODC" id="count-odcs" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-[#3978E8] hover:text-white text-[#64748B]">(2)</button>
+                    </div>
+
+                    <div class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50">
+                      <label class="flex items-center gap-2 text-xs font-medium text-[#1E293B] cursor-pointer flex-1">
+                        <input type="checkbox" id="chk-layer-jointboxes" checked onchange="toggleLayer('jointboxes', this.checked)" class="accent-[#3978E8] rounded" />
+                        <span class="w-2.5 h-2.5 rounded-sm bg-teal-600"></span>
+                        <span>Joint Box</span>
+                      </label>
+                      <button type="button" onclick="openAssetListModal('jointboxes')" title="Lihat daftar Joint Box" id="count-jointboxes" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-[#3978E8] hover:text-white text-[#64748B]">(2)</button>
+                    </div>
+
+                    <div class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50">
+                      <label class="flex items-center gap-2 text-xs font-medium text-[#1E293B] cursor-pointer flex-1">
+                        <input type="checkbox" id="chk-layer-pops" checked onchange="toggleLayer('pops', this.checked)" class="accent-[#3978E8] rounded" />
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#E96CA8]"></span>
+                        <span>POP</span>
+                      </label>
+                      <button type="button" onclick="openAssetListModal('pops')" title="Lihat daftar POP" id="count-pops" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-[#3978E8] hover:text-white text-[#64748B]">(1)</button>
+                    </div>
+
+                    <div class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50">
+                      <label class="flex items-center gap-2 text-xs font-medium text-[#1E293B] cursor-pointer flex-1">
+                        <input type="checkbox" id="chk-layer-areas" checked onchange="toggleLayer('areas', this.checked)" class="accent-[#3978E8] rounded" />
+                        <span class="w-2.5 h-2.5 rounded-sm border-2 border-dashed border-[#3978E8]"></span>
+                        <span>Batas Wilayah</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- Section 3: Jalur Kabel -->
+                  <div class="pt-2 border-t border-slate-100 space-y-1">
+                    <div class="flex items-center justify-between px-1">
+                      <span class="text-[10px] font-semibold text-[#64748B] uppercase tracking-wider">Jalur Kabel</span>
+                      <button type="button" onclick="openAssetListModal('cables')" title="Lihat daftar Jalur Kabel" id="count-cables" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-[#3978E8] hover:text-white text-[#64748B]">(4)</button>
+                    </div>
+                    <label class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50 text-xs font-medium text-[#1E293B] cursor-pointer">
+                      <span class="flex items-center gap-2"><span class="w-3 h-1 rounded-full bg-blue-600 inline-block"></span> Feeder (Backbone)</span>
+                      <input type="checkbox" id="chk-cable-feeder" checked onchange="toggleCableType('feeder')" class="accent-[#3978E8]" />
+                    </label>
+                    <label class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50 text-xs font-medium text-[#1E293B] cursor-pointer">
+                      <span class="flex items-center gap-2"><span class="w-3 h-1 rounded-full bg-orange-500 inline-block"></span> Feeder Distribusi</span>
+                      <input type="checkbox" id="chk-cable-distribution" checked onchange="toggleCableType('distribution')" class="accent-[#3978E8]" />
+                    </label>
+                    <label class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50 text-xs font-medium text-[#1E293B] cursor-pointer">
+                      <span class="flex items-center gap-2"><span class="w-3 h-1 rounded-full bg-amber-400 border border-amber-500 inline-block"></span> DropCore (User)</span>
+                      <input type="checkbox" id="chk-cable-drop" checked onchange="toggleCableType('drop')" class="accent-[#3978E8]" />
+                    </label>
+                  </div>
+
+                  <!-- Section 4: Custom Icon Marker -->
+                  <div class="pt-2 border-t border-slate-100">
+                    <button type="button" onclick="toggleAssetLayerMenu(); openMarkerIconModal()" id="btnCustomIcon" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-[#EFF6FF] border border-slate-200 hover:border-[#3978E8]/30 text-xs font-semibold text-[#1E293B] flex items-center gap-2">
+                      <i data-lucide="palette" class="w-3.5 h-3.5 text-[#E96CA8]"></i>
+                      <span>Custom Icon Marker</span>
+                    </button>
+                  </div>
+
+                  <!-- Section 5: Import / Export -->
+                  <div class="pt-2 border-t border-slate-100 space-y-1">
+                    <div class="px-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">Import / Export Data</div>
+                    <button type="button" onclick="toggleAssetLayerMenu(); openImportModal('excel')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-medium text-[#1E293B] flex items-center gap-2">
+                      <i data-lucide="upload" class="w-3.5 h-3.5 text-[#3978E8]"></i> Import Excel / CSV (GMaps)
+                    </button>
+                    <button type="button" onclick="toggleAssetLayerMenu(); openImportModal('kmz')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-medium text-[#1E293B] flex items-center gap-2">
+                      <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-600"></i> Import KMZ / KML
+                    </button>
+                    <button type="button" onclick="toggleAssetLayerMenu(); exportCustomersToExcel()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-medium text-[#1E293B] flex items-center gap-2">
+                      <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-[#3978E8]"></i> Export Excel (Link GMaps)
+                    </button>
+                    <button type="button" onclick="toggleAssetLayerMenu(); exportAllToKMZ()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-medium text-[#1E293B] flex items-center gap-2">
+                      <i data-lucide="map" class="w-3.5 h-3.5 text-emerald-600"></i> Export KMZ (Google Earth)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Bottom-Left GPS, Map Style Toggle & Legend Card -->
+        <div id="mapBottomHud" class="absolute bottom-20 lg:bottom-5 left-3 z-10 flex flex-col gap-2 pointer-events-none transition-all duration-200 ease-out">
+          <div class="flex items-center gap-2 pointer-events-auto">
+            <!-- Google Maps Style Switcher (Street / Satelit) -->
+            <button onclick="toggleMapStyle()" id="btnMapStyle" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-pop-sm hover:bg-slate-50 flex items-center gap-1.5 text-xs font-semibold text-[#1E293B]">
+              <i data-lucide="layers" class="w-4 h-4 text-[#E96CA8]"></i>
+              <span id="mapStyleLabel">Mode: Satelit</span>
+            </button>
+
+            <!-- GPS Accuracy Pill -->
+            <button onclick="locateUser()" class="px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-pop-sm hover:bg-[#EFF6FF] hover:border-[#3978E8]/30 flex items-center gap-2 text-xs font-semibold text-[#1E293B]">
+              <i data-lucide="crosshair" class="w-4 h-4 text-[#3978E8]"></i>
+              <span id="gpsStatusText">GPS Akurat (±4m)</span>
+            </button>
+          </div>
+
+          <!-- Compact Legend & Toggle Per Jenis Kabel -->
+          <div class="pointer-events-auto flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-pop-sm text-[11px] font-semibold text-[#1E293B]">
+            <span class="hidden sm:flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i> Aktif</span>
+            <span class="hidden sm:flex items-center gap-1 pr-2 border-r border-slate-200"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-[#E96CA8]"></i> ODP Penuh</span>
+            <button onclick="toggleCableType('feeder')" id="cfilter-feeder" title="Klik untuk tampilkan/sembunyikan Kabel Feeder" class="flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-slate-200 bg-blue-50/70 hover:bg-blue-100">
+              <span class="w-3.5 h-1 rounded-full bg-blue-600 inline-block"></span> Feeder
+            </button>
+            <button onclick="toggleCableType('distribution')" id="cfilter-distribution" title="Klik untuk tampilkan/sembunyikan Kabel Distribusi" class="flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-slate-200 bg-orange-50/70 hover:bg-orange-100">
+              <span class="w-3.5 h-1 rounded-full bg-orange-500 inline-block"></span> Distribusi
+            </button>
+            <button onclick="toggleCableType('drop')" id="cfilter-drop" title="Klik untuk tampilkan/sembunyikan Kabel DropCore" class="flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-slate-200 bg-amber-50/70 hover:bg-amber-100">
+              <span class="w-3.5 h-1 rounded-full bg-amber-400 border border-amber-500 inline-block"></span> DropCore
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Mobile Quick Add FAB -->
+        <button onclick="openAddModal()" class="lg:hidden absolute bottom-20 right-3 z-10 w-13 h-13 p-3.5 rounded-2xl bg-[#3978E8] hover:bg-[#2563EB] text-white shadow-bento flex items-center justify-center active:scale-95">
+          <i data-lucide="plus" class="w-6 h-6 text-white"></i>
+        </button>
+
+        <!-- RIGHT DETAIL PANEL (Desktop) / BOTTOM SHEET (Mobile) -->
+        <aside id="detailPanel" class="hidden w-full lg:w-96 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex-col z-20 shrink-0 absolute lg:relative bottom-16 lg:bottom-0 left-0 right-0 max-h-[65vh] lg:max-h-full rounded-t-2xl lg:rounded-none shadow-2xl lg:shadow-none overflow-hidden">
+          <!-- Panel Header -->
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+            <div class="flex items-center gap-2">
+              <span id="detailTypeBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-[#EFF6FF] text-[#3978E8] border border-[#3978E8]/20">ODP</span>
+              <span id="detailCode" class="font-mono text-xs font-semibold text-[#64748B]">ODP-KBM-001</span>
+            </div>
+            <button onclick="closeDetailPanel()" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-500">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Panel Body -->
+          <div id="detailBody" class="p-4 overflow-y-auto space-y-4 flex-1">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </aside>
+      </section>
+
+      <!-- TAB 1B: INTERFACE SCOPE WILAYAH -->
+      <section id="tab-areas" class="hidden flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-[#1E293B] tracking-tight">Scope Wilayah Kerja</h2>
+            <p class="text-sm text-[#64748B] font-medium mt-0.5">Pembagian peta &amp; aset jaringan berdasarkan area kerja (Service Area / RBAC Scope).</p>
+          </div>
+          <button onclick="openAddAreaModal()" class="px-4 py-2.5 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-display font-semibold text-xs shadow-sm flex items-center gap-1.5 self-start sm:self-auto">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Scope Wilayah
+          </button>
+        </div>
+
+        <div id="areaScopeGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <!-- Populated dynamically by renderAreaScopeCards() -->
+        </div>
+      </section>
+
+      <!-- TAB 1C: DATA INVENTARIS ASET (ODP, ODC, JOINT BOX, POP, JALUR KABEL) -->
+      <section id="tab-assets" class="hidden flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-[#1E293B] tracking-tight">Data Inventaris Aset</h2>
+            <p class="text-sm text-[#64748B] font-medium mt-0.5">Kelola data lengkap Pelanggan, ODP, ODC, Joint Box, POP, dan Jalur Kabel secara tabular.</p>
+          </div>
+          <button onclick="openAddModal()" class="px-4 py-2.5 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-display font-semibold text-xs shadow-sm flex items-center gap-1.5 self-start sm:self-auto">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Aset Baru
+          </button>
+        </div>
+
+        <!-- Filter Kategori + Search -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 shadow-pop-sm p-3.5">
+          <div class="flex flex-wrap items-center gap-1.5" id="assetTableCategoryTabs">
+            <button onclick="setAssetTableFilter('all')" id="atab-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#3978E8] bg-[#3978E8] text-white">Semua</button>
+            <button onclick="setAssetTableFilter('customers')" id="atab-customers" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#1E293B]">Pelanggan</button>
+            <button onclick="setAssetTableFilter('odps')" id="atab-odps" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#1E293B]">ODP</button>
+            <button onclick="setAssetTableFilter('odcs')" id="atab-odcs" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#1E293B]">ODC</button>
+            <button onclick="setAssetTableFilter('jointboxes')" id="atab-jointboxes" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#1E293B]">Joint Box</button>
+            <button onclick="setAssetTableFilter('pops')" id="atab-pops" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#1E293B]">POP</button>
+            <button onclick="setAssetTableFilter('cables')" id="atab-cables" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#1E293B]">Jalur Kabel</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <select id="assetCableTypeFilter" onchange="onCableTypeFilterChange(this.value)" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#1E293B] outline-none cursor-pointer focus:border-[#3978E8]">
+              <option value="all">🔌 Semua Jenis Kabel</option>
+              <option value="feeder">🔵 Kabel Feeder (Backbone)</option>
+              <option value="distribution">🟠 Feeder Distribusi</option>
+              <option value="drop">🟡 Kabel Pelanggan (DropCore)</option>
+            </select>
+            <div class="relative flex-1 md:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="assetTableSearch" type="text" oninput="renderAssetTable()" placeholder="Cari kode, nama, OLT, area..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium outline-none focus:bg-white focus:border-[#3978E8]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Action Bar (Pilih & Hapus Massal Aset) -->
+        <div id="assetBulkBar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#EFF6FF] border border-[#3978E8]/30 px-4 py-2.5">
+          <div class="text-xs font-semibold text-[#1E293B] flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-[#3978E8] text-white font-mono text-[11px]" id="assetBulkCount">0</span>
+            <span>aset dipilih untuk aksi massal</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="clearAssetSelection()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-[#1E293B]">Batal Pilih</button>
+            <button type="button" onclick="deleteSelectedAssets()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              🗑️ Hapus Massal (<span id="assetBulkDeleteCount">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabel Data Aset -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-bento overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 font-semibold uppercase text-[11px] text-[#64748B] tracking-wider">
+                <tr>
+                  <th class="p-3.5 w-10 text-center">
+                    <input type="checkbox" id="assetSelectAllChk" onchange="toggleSelectAllAssets(this.checked)" title="Pilih Semua yang Tampil" class="accent-[#3978E8] cursor-pointer" />
+                  </th>
+                  <th class="p-3.5">Kode &amp; Tipe</th>
+                  <th class="p-3.5">Nama &amp; Deskripsi</th>
+                  <th class="p-3.5">Spesifikasi Teknis</th>
+                  <th class="p-3.5">Area &amp; Koordinat</th>
+                  <th class="p-3.5">Status</th>
+                  <th class="p-3.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="assetTableBody" class="divide-y divide-slate-100 font-medium text-[#1E293B]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1D: MANAJEMEN & INTEGRASI OLT -->
+      <section id="tab-olt" class="hidden flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-[#1E293B] tracking-tight">Manajemen &amp; Integrasi OLT</h2>
+            <p class="text-sm text-[#64748B] font-medium mt-0.5">All OLT terdaftar, cek redaman per PON, dan tambah/kelola perangkat OLT (Hioso, HSGQ, C-Data, ZTE C320/C300, dll.).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button onclick="checkAllOltsRealtime()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-[#1E293B] font-display font-semibold text-xs border border-slate-200 shadow-sm flex items-center gap-1.5">
+              <i data-lucide="activity" class="w-4 h-4 text-[#3978E8]"></i> Cek Status Real-time
+            </button>
+            <button onclick="switchOltSubTab('list')" class="px-4 py-2.5 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-display font-semibold text-xs shadow-sm flex items-center gap-1.5">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah OLT di OLT List
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-Menu Integrasi OLT: All OLT | Cek PON / Redaman | OLT List -->
+        <div class="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-slate-200 shadow-pop-sm p-2">
+          <button type="button" onclick="switchOltSubTab('all')" id="oltTabBtn-all" class="px-4 py-2 rounded-xl text-xs font-display font-semibold border border-transparent bg-[#3978E8] text-white flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="server" class="w-3.5 h-3.5"></i>
+            <span>All OLT</span>
+            <span id="oltTabAllCount" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-white/20 text-white">0</span>
+          </button>
+          <button type="button" onclick="switchOltSubTab('pon')" id="oltTabBtn-pon" class="px-4 py-2 rounded-xl text-xs font-display font-semibold border border-transparent bg-white hover:bg-slate-50 text-[#1E293B] flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-3.5 h-3.5 text-[#3978E8]"></i>
+            <span>Cek PON / Redaman</span>
+            <span id="oltTabPonCount" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-[#EFF6FF] text-[#3978E8]">0</span>
+          </button>
+          <button type="button" onclick="switchOltSubTab('list')" id="oltTabBtn-list" class="px-4 py-2 rounded-xl text-xs font-display font-semibold border border-transparent bg-white hover:bg-slate-50 text-[#1E293B] flex items-center gap-1.5">
+            <i data-lucide="plus-square" class="w-3.5 h-3.5 text-[#E96CA8]"></i>
+            <span>OLT List (Tambah OLT)</span>
+            <span id="oltTabListCount" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-[#FDF2F8] text-[#E96CA8]">0</span>
+          </button>
+        </div>
+
+        <!-- SUB-MENU 1: ALL OLT (Semua OLT Terdaftar) -->
+        <div id="oltSubTab-all" class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-pop-sm">
+              <div class="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">Total OLT Terdaftar</div>
+              <div id="oltKpiTotal" class="font-display font-bold text-2xl text-[#1E293B] mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-pop-sm">
+              <div class="text-[11px] font-semibold text-emerald-600 uppercase tracking-wider">OLT Aktif</div>
+              <div id="oltKpiActive" class="font-display font-bold text-2xl text-emerald-600 mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-pop-sm">
+              <div class="text-[11px] font-semibold text-[#F59A38] uppercase tracking-wider">Offline / Auth Gagal</div>
+              <div id="oltKpiDown" class="font-display font-bold text-2xl text-[#F59A38] mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-pop-sm">
+              <div class="text-[11px] font-semibold text-[#3978E8] uppercase tracking-wider">Total ONU Sinkron</div>
+              <div id="oltKpiOnus" class="font-display font-bold text-2xl text-[#3978E8] mt-1">0</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-bento overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-display font-bold text-sm text-[#1E293B]">Daftar Semua OLT Terdaftar</div>
+              <button type="button" onclick="switchOltSubTab('list')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-[11px] font-semibold text-[#3978E8]">➕ Kelola / Tambah OLT</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 font-semibold uppercase text-[11px] text-[#64748B] tracking-wider">
+                  <tr>
+                    <th class="p-3.5">Nama &amp; Vendor</th>
+                    <th class="p-3.5">IP:Port &amp; Protokol</th>
+                    <th class="p-3.5">Area POP</th>
+                    <th class="p-3.5">PON / ONU</th>
+                    <th class="p-3.5">Status</th>
+                    <th class="p-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="oltAllTableBody" class="divide-y divide-slate-100 font-medium text-[#1E293B]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-MENU 2: CEK PON / REDAMAN -->
+        <div id="oltSubTab-pon" class="hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-pop-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-3">
+              <label class="block text-[10px] font-semibold text-[#64748B] uppercase tracking-wider mb-1">1. Pilih OLT</label>
+              <select id="ponCheckOltSelect" onchange="onPonCheckOltChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-semibold text-[#1E293B] outline-none"></select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[10px] font-semibold text-[#64748B] uppercase tracking-wider mb-1">2. Pilih Port PON</label>
+              <select id="ponCheckPortSelect" onchange="renderOltPonCheckView()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-semibold text-[#1E293B] outline-none">
+                <option value="">-- Pilih Port PON --</option>
+                <option value="ALL">Tampilkan Semua PON</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[10px] font-semibold text-[#64748B] uppercase tracking-wider mb-1">Filter Redaman</label>
+              <select id="ponCheckRxFilter" onchange="renderOltPonCheckView()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-semibold text-[#1E293B] outline-none">
+                <option value="ALL">Semua Kondisi</option>
+                <option value="normal">🟢 Normal (≥ -24)</option>
+                <option value="warning">🟡 Waspada (-24..-27)</option>
+                <option value="critical">🔴 Tinggi (&lt; -27)</option>
+                <option value="offline">⚫ Offline</option>
+              </select>
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-[10px] font-semibold text-[#64748B] uppercase tracking-wider mb-1">Cari Pelanggan / MAC / SN</label>
+              <input id="ponCheckSearch" type="text" oninput="renderOltPonCheckView()" placeholder="Nama, GNP, MAC, ONU ID..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-medium outline-none focus:bg-white" />
+            </div>
+            <div class="md:col-span-2">
+              <button type="button" onclick="syncPonCheckOlt()" class="w-full py-2 px-3 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-1.5">
+                🔄 Sync PON
+              </button>
+            </div>
+          </div>
+
+          <!-- Ringkasan Redaman Per-Port PON -->
+          <div id="ponSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <!-- Tabel Detail Redaman ONU Per-PON -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-bento overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-display font-bold text-sm text-[#1E293B]" id="ponCheckTableTitle">Monitoring Redaman ONU Per PON</div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-mono text-[#64748B]" id="ponCheckMetaLabel">—</span>
+                <button type="button" onclick="copyAllPonRedaman()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#1E293B] shadow-sm transition-colors">📸 Salin Foto</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 font-semibold uppercase text-[11px] text-[#64748B] tracking-wider">
+                  <tr>
+                    <th class="p-3.5">ONU ID</th>
+                    <th class="p-3.5">Nama &amp; Kode</th>
+                    <th class="p-3.5">Port PON</th>
+                    <th class="p-3.5">MAC / SN</th>
+                    <th class="p-3.5">Status</th>
+                    <th class="p-3.5">Redaman Rx (dBm)</th>
+                  </tr>
+                </thead>
+                <tbody id="ponOnuTableBody" class="divide-y divide-slate-100 font-medium text-[#1E293B]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-MENU 3: OLT LIST (Tambah & Kelola Perangkat OLT) -->
+        <div id="oltSubTab-list" class="hidden space-y-5">
+          <div id="oltInlineAddCard" class="bg-white rounded-2xl border border-slate-200 shadow-bento p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-display font-bold text-base text-[#1E293B]">Tambah OLT Baru ke OLT List</h3>
+                <p class="text-xs text-[#64748B] font-medium mt-0.5">Daftarkan OLT Hioso, HSGQ, C-Data, ZTE C320/C300, Huawei, FiberHome, atau V-SOL lengkap dengan IP, Port Remote, User &amp; Password.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#3978E8]/20 font-mono text-[10px] font-semibold text-[#3978E8]">SUPERVISOR</span>
+            </div>
+
+            <form onsubmit="handleInlineOltSubmit(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Nama / Kode OLT</label>
+                  <input id="inlineOltName" required placeholder="OLT-HIOSO-KBM-02" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-mono font-semibold outline-none focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Merk / Vendor</label>
+                  <select id="inlineOltBrand" onchange="onInlineOltBrandChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-semibold outline-none">
+                    <option value="Hioso">Hioso (EPON)</option>
+                    <option value="HSGQ">HSGQ (EPON / GPON)</option>
+                    <option value="C-Data">C-Data / CDAT (EPON / GPON)</option>
+                    <option value="ZTE">ZTE (C320 / C300 / C600)</option>
+                    <option value="Huawei">Huawei (MA5608T / MA5800)</option>
+                    <option value="FiberHome">FiberHome (AN5516)</option>
+                    <option value="VSOL">V-SOL (V1600D / V1600G)</option>
+                    <option value="Lainnya">Lainnya (Generic OLT)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Model / Tipe</label>
+                  <input id="inlineOltModel" list="oltModelPresets" required value="HA7302CST v7.79 (EPON 2-PON)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-medium outline-none focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Total Port PON</label>
+                  <select id="inlineOltPonCount" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-mono font-semibold outline-none">
+                    <option value="2">2 PON</option>
+                    <option value="4">4 PON</option>
+                    <option value="8">8 PON</option>
+                    <option value="16">16 PON</option>
+                    <option value="32">32 PON</option>
+                    <option value="64">64 PON</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">IP Address / Host</label>
+                  <input id="inlineOltIp" required placeholder="192.168.100.10" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-mono font-semibold outline-none focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Port Web / Remote</label>
+                  <input id="inlineOltPort" type="number" min="1" max="65535" required value="80" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-mono font-semibold outline-none focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Username OLT</label>
+                  <input id="inlineOltUsername" value="admin" placeholder="admin" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-mono font-semibold outline-none focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Password OLT</label>
+                  <input id="inlineOltPassword" type="password" placeholder="••••••" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-medium outline-none focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Area / Lokasi POP</label>
+                  <input id="inlineOltArea" required value="Kebumen Kota" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-medium outline-none focus:bg-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-3">
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Protokol Integrasi</label>
+                  <select id="inlineOltProtocol" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-medium outline-none">
+                    <option value="HTTP Web">HTTP Web (Remote Web)</option>
+                    <option value="SNMP / Telnet CLI">SNMP / Telnet CLI (HSGQ / ZTE / Huawei)</option>
+                    <option value="SNMP v2c/v3">SNMP v2c/v3</option>
+                    <option value="REST API Bridge">REST API Bridge (HSGQ / C-Data)</option>
+                  </select>
+                </div>
+                <div class="lg:col-span-4">
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Catatan</label>
+                  <input id="inlineOltNotes" placeholder="Keterangan rak, uplink, atau SNMP community..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-medium outline-none focus:bg-white" />
+                </div>
+                <div class="lg:col-span-3">
+                  <label class="block text-xs font-semibold text-[#1E293B] mb-1">Status Koneksi</label>
+                  <div class="flex items-center gap-1.5">
+                    <div id="inlineOltStatusPreview" class="flex-1 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono font-semibold text-[#64748B] truncate">Siap dicek</div>
+                    <button type="button" onclick="testInlineOltConnection()" class="px-2.5 py-2 rounded-xl bg-[#FFF4E6] hover:bg-[#F59A38]/20 border border-[#F59A38]/40 text-xs font-semibold text-[#1E293B] shrink-0">🔍 Cek</button>
+                  </div>
+                </div>
+                <div class="lg:col-span-2">
+                  <button type="submit" id="inlineOltSubmitBtn" class="w-full py-2.5 px-3 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-display font-semibold text-xs shadow-sm">
+                    Simpan OLT ➕
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div id="oltGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <!-- Populated dynamically by renderOltList() -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DASHBOARD KPI -->
+      <section id="tab-dashboard" class="hidden flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-[#1E293B] tracking-tight">Dashboard Jaringan</h2>
+            <p class="text-sm text-[#64748B] font-medium mt-0.5">Ringkasan aset FTTH real-time sesuai cakupan area kamu.</p>
+          </div>
+          <div class="relative">
+            <button onclick="toggleIODropdown('dashIODropdown')" class="px-4 py-2.5 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">
+              <i data-lucide="arrow-up-down" class="w-4 h-4"></i> Import / Export
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+            <div id="dashIODropdown" class="hidden absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-slate-200 shadow-bento z-50 divide-y divide-slate-100">
+              <div class="p-1.5 space-y-1">
+                <button onclick="closeIODropdowns(); openImportModal('excel')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 text-xs font-semibold text-[#1E293B] flex items-center gap-2">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-[#3978E8]"></i> Import Excel / CSV (GMaps)
+                </button>
+                <button onclick="closeIODropdowns(); openImportModal('kmz')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 text-xs font-semibold text-[#1E293B] flex items-center gap-2">
+                  <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-600"></i> Import KMZ / KML
+                </button>
+              </div>
+              <div class="p-1.5 space-y-1">
+                <button onclick="closeIODropdowns(); exportCustomersToExcel()" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 text-xs font-semibold text-[#1E293B] flex items-center gap-2">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-[#3978E8]"></i> Export Excel (Link GMaps)
+                </button>
+                <button onclick="closeIODropdowns(); exportAllToKMZ()" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 text-xs font-semibold text-[#1E293B] flex items-center gap-2">
+                  <i data-lucide="map" class="w-3.5 h-3.5 text-emerald-600"></i> Export KMZ (Google Earth)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SaaS KPI Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-bento hover:border-[#3978E8]/40 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#3978E8] flex items-center justify-center">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">+12% bulan ini</span>
+            </div>
+            <div class="font-display font-bold text-3xl text-[#1E293B]">1,284</div>
+            <div class="text-xs font-medium text-[#64748B] mt-1">Pelanggan Aktif (FTTH)</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-bento hover:border-[#E96CA8]/40 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-xl bg-[#FDF2F8] text-[#E96CA8] flex items-center justify-center">
+                <i data-lucide="box" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-[#F59A38] bg-[#FFF4E6] px-2.5 py-1 rounded-full border border-[#F59A38]/30">4 ODP Penuh</span>
+            </div>
+            <div class="font-display font-bold text-3xl text-[#1E293B]">142</div>
+            <div class="text-xs font-medium text-[#64748B] mt-1">Total ODP Terpasang</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-bento hover:border-[#3978E8]/40 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#3978E8] flex items-center justify-center">
+                <i data-lucide="cable" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-mono font-semibold text-[#64748B] bg-slate-100 px-2.5 py-1 rounded-full">PostGIS Est.</span>
+            </div>
+            <div class="font-display font-bold text-3xl text-[#1E293B]">48.6 <span class="text-lg font-semibold text-[#64748B]">km</span></div>
+            <div class="text-xs font-medium text-[#64748B] mt-1">Estimasi Jalur Kabel</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-bento hover:border-[#F59A38]/40 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-xl bg-[#FFF4E6] text-[#F59A38] flex items-center justify-center">
+                <i data-lucide="hard-hat" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-[#3978E8] bg-[#EFF6FF] px-2.5 py-1 rounded-full">Lapangan</span>
+            </div>
+            <div class="font-display font-bold text-3xl text-[#1E293B]">18 / 20</div>
+            <div class="text-xs font-medium text-[#64748B] mt-1">Teknisi Aktif Hari Ini</div>
+          </div>
+        </div>
+
+        <!-- Kapasitas ODP & Aktivitas -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 p-5 rounded-2xl bg-white border border-slate-200 shadow-bento">
+            <h3 class="font-display font-bold text-base text-[#1E293B] mb-4 flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-[#3978E8]"></i> Utilisasi Kapasitas ODP Prioritas
+            </h3>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                  <span class="text-[#1E293B]">ODP-KBM-001 (Keposan Timur)</span>
+                  <span class="text-[#E96CA8] font-mono">8 / 8 Port (PENUH)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#E96CA8] rounded-full" style="width: 100%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                  <span class="text-[#1E293B]">ODP-KBM-002 (Alun-Alun Kebumen)</span>
+                  <span class="text-[#3978E8] font-mono">6 / 8 Port (75%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#3978E8] rounded-full" style="width: 75%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                  <span class="text-[#1E293B]">ODP-PJG-004 (Pejagoan Raya)</span>
+                  <span class="text-emerald-600 font-mono">5 / 16 Port (31%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full" style="width: 31%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-bento">
+            <h3 class="font-display font-bold text-base text-[#1E293B] mb-4 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-[#E96CA8]"></i> Aktivitas Terbaru
+            </h3>
+            <div class="space-y-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="font-semibold text-[#1E293B]">Budi (Teknisi) • Foto ODP-KBM-002</div>
+                <div class="text-[#64748B] mt-0.5">Mengunggah 2 foto kondisi splitter • 5m lalu</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="font-semibold text-[#1E293B]">Barada (Supervisor) • Approve</div>
+                <div class="text-[#64748B] mt-0.5">Menyetujui geser marker CUST-104 • 22m lalu</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="font-semibold text-[#1E293B]">Siti (Teknisi) • Jalur Kabel</div>
+                <div class="text-[#64748B] mt-0.5">Tambah route distribusi 290m • 1j lalu</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: APPROVAL CENTER -->
+      <section id="tab-approvals" class="hidden flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8 space-y-5">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-[#1E293B] tracking-tight">Approval Center</h2>
+          <p class="text-sm text-[#64748B] font-medium mt-0.5">Review perubahan lapangan dari teknisi sebelum masuk ke data utama (Optimistic Locking).</p>
+        </div>
+
+        <div id="approvalList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- TAB 4: AKSES, MANAJEMEN USER & AUDIT LOG -->
+      <section id="tab-audit" class="hidden flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-2xl text-[#1E293B] tracking-tight">Manajemen User &amp; Audit Log</h2>
+            <p class="text-sm text-[#64748B] font-medium mt-0.5">Kelola akun teknisi/supervisor, area kerja, permission RBAC, dan pantau audit trail.</p>
+          </div>
+          <button onclick="openAddUserModal()" class="px-4 py-2.5 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white font-display font-semibold text-xs shadow-sm flex items-center gap-1.5 self-start sm:self-auto">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah User
+          </button>
+        </div>
+
+        <!-- Daftar User & RBAC -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-bento overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <h3 class="font-display font-bold text-sm text-[#1E293B] flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-[#3978E8]"></i> Daftar Akun Pengguna
+            </h3>
+            <span id="userCountBadge" class="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#3978E8] border border-[#3978E8]/20">3 User</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 font-semibold uppercase text-[11px] text-[#64748B] tracking-wider">
+                <tr>
+                  <th class="p-4">Nama &amp; Username</th>
+                  <th class="p-4">Role</th>
+                  <th class="p-4">Area Tugas</th>
+                  <th class="p-4">Permission Template</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="userTableBody" class="divide-y divide-slate-100 font-medium text-[#1E293B]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Audit Log -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-bento overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
+            <h3 class="font-display font-bold text-sm text-[#1E293B] flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-[#F59A38]"></i> Append-Only Audit Log
+            </h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 font-semibold uppercase text-[11px] text-[#64748B] tracking-wider">
+                <tr>
+                  <th class="p-4">Timestamp (UTC)</th>
+                  <th class="p-4">Actor</th>
+                  <th class="p-4">Action</th>
+                  <th class="p-4">Object ID</th>
+                  <th class="p-4">Ringkasan Perubahan</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody" class="divide-y divide-slate-100 font-medium text-[#1E293B]">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="lg:hidden h-16 bg-white border-t border-slate-200 px-2 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar z-30 shrink-0">
+    <button onclick="toggleMobileWorkspace()" id="mnav-workspace" class="mnav-item flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] font-semibold text-[#64748B] shrink-0">
+      <i data-lucide="menu" class="w-4 h-4"></i>
+      <span>Menu</span>
+    </button>
+    <button onclick="switchTab('map')" id="mnav-map" class="mnav-item active flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold shrink-0">
+      <i data-lucide="map" class="w-4 h-4"></i>
+      <span>Peta</span>
+    </button>
+    <button onclick="switchTab('areas')" id="mnav-areas" class="mnav-item flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] font-semibold text-[#64748B] shrink-0">
+      <i data-lucide="map-pinned" class="w-4 h-4"></i>
+      <span>Wilayah</span>
+    </button>
+    <button onclick="switchTab('assets')" id="mnav-assets" class="mnav-item flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] font-semibold text-[#64748B] shrink-0">
+      <i data-lucide="database" class="w-4 h-4"></i>
+      <span>Data</span>
+    </button>
+    <button onclick="switchTab('olt')" id="mnav-olt" class="mnav-item flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] font-semibold text-[#64748B] shrink-0">
+      <i data-lucide="server" class="w-4 h-4"></i>
+      <span>OLT</span>
+    </button>
+    <button onclick="switchTab('dashboard')" id="mnav-dashboard" class="mnav-item flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] font-semibold text-[#64748B] shrink-0">
+      <i data-lucide="layout-grid" class="w-4 h-4"></i>
+      <span>KPI</span>
+    </button>
+    <button onclick="switchTab('approvals')" id="mnav-approvals" class="mnav-item relative flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] font-semibold text-[#64748B] shrink-0">
+      <i data-lucide="git-pull-request" class="w-4 h-4"></i>
+      <span>Approval</span>
+      <span class="absolute top-0.5 right-1.5 w-2 h-2 rounded-full bg-[#F59A38]"></span>
+    </button>
+    <button onclick="switchTab('audit')" id="mnav-audit" class="mnav-item flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] font-semibold text-[#64748B] shrink-0">
+      <i data-lucide="shield-alert" class="w-4 h-4"></i>
+      <span>Audit</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: TAMBAH ASET / CHANGE REQUEST -->
+  <div id="addModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-pop p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="modalBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-limepop border border-slate-200 mb-1">Quick Action</span>
+          <h3 id="modalTitle" class="font-display font-bold text-xl">Tambah Aset Jaringan</h3>
+        </div>
+        <button onclick="closeAddModal()" class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddSubmit(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Tipe Aset</label>
+            <select id="newAssetType" onchange="toggleNewAssetTypeFields()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none">
+              <option value="odp">ODP (Optical Dist. Point)</option>
+              <option value="customer">Pelanggan (FTTH)</option>
+              <option value="odc">ODC (Cabinet)</option>
+              <option value="jointbox">Joint Box (Closure)</option>
+              <option value="pop">POP (Point of Presence)</option>
+              <option value="cable">Jalur Kabel Fiber</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Kode Unik</label>
+            <input id="newAssetCode" required placeholder="ODP-KBM-009" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-mono font-semibold outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama / Label</label>
+            <input id="newAssetName" required placeholder="Contoh: ODP Keposan Timur 09" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Wilayah (Scope)</label>
+            <select id="newAssetArea" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none">
+              <option value="Kebumen Kota">Kebumen Kota</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Deskripsi Aset</label>
+          <textarea id="newAssetDescription" rows="2" placeholder="Deskripsi lokasi, tiang, kondisi, atau keterangan aset..." class="w-full px-3 py-2 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-medium outline-none"></textarea>
+        </div>
+
+        <!-- Kolom Khusus ODP: Sumber OLT, Merk, PON -->
+        <div id="newOdpOltSection" class="p-3.5 rounded-2xl bg-purple-50 border-2 border-purple-200 space-y-2.5">
+          <div class="text-xs font-bold text-lilac flex items-center gap-1.5">
+            <i data-lucide="server" class="w-3.5 h-3.5"></i> Sumber OLT (Khusus ODP)
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Ambil dari OLT</label>
+              <input id="newOdpOltName" placeholder="OLT-JKT-SEL-01" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 focus:border-lilac text-xs font-mono font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Merk OLT</label>
+              <input id="newOdpOltBrand" placeholder="Huawei / ZTE" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 focus:border-lilac text-xs font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">PON Berapa</label>
+              <input id="newOdpPonPort" placeholder="PON 1/2/3" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 focus:border-lilac text-xs font-mono font-semibold outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Khusus Pelanggan: Langsung Pilih Nama Pelanggan Sinkron dari OLT Terhubung -->
+        <div id="newCustomerOdpSection" class="hidden p-3.5 rounded-2xl bg-limepop/10 border border-slate-200 space-y-3">
+          <div class="p-3 bg-white border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-ink flex items-center gap-1.5">
+                <i data-lucide="cpu" class="w-3.5 h-3.5 text-cobalt"></i> Pilih Pelanggan (Sinkron OLT Terhubung)
+              </span>
+              <button type="button" onclick="syncAllConnectedOltCustomers()" class="px-2 py-0.5 bg-slate-50 hover:bg-butter border border-slate-200 text-[10px] font-bold">🔄 Sync OLT</button>
+            </div>
+            <select id="newCustomerHiosoSelect" onchange="onSelectHiosoCustomer(this.value)" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 text-xs font-semibold outline-none">
+              <option value="">-- Pilih Nama Pelanggan yang Sinkron di OLT --</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Port Splitter ODP</label>
+              <select id="newCustomerOdpPort" class="w-full px-3 py-2 bg-white border border-slate-200 focus:border-cobalt text-xs font-mono font-bold outline-none">
+                <option value="Port 1">Port 1</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">No. HP Pelanggan</label>
+              <input id="newCustomerPhone" placeholder="Contoh: 0812-3456-7890" class="w-full px-3 py-2 bg-white border border-slate-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Redaman (dBm)</label>
+              <input id="newCustomerRxPower" placeholder="-19.5 dBm" class="w-full px-3 py-2 bg-white border border-slate-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 p-2.5 bg-butter/60 border border-slate-200 text-xs font-bold cursor-pointer">
+            <input type="checkbox" id="newCustomerAutoDrawDropcore" checked class="accent-[#3978E8]" />
+            <span>Lanjut gambar jalur DropCore (ODP → Pelanggan) setelah simpan koordinat</span>
+          </label>
+          <input type="hidden" id="newCustomerOdpName" />
+          <input type="hidden" id="newCustomerPonPort" />
+          <input type="hidden" id="newCustomerOnuMac" />
+          <input type="hidden" id="newCustomerOltName" />
+        </div>
+
+        <!-- Kolom Khusus Jalur Kabel: 3 Kategori Warna, Jumlah Core & Gambar Titik -->
+        <div id="newCableSection" class="hidden p-3.5 rounded-2xl bg-amber-50/70 border-2 border-amber-200 space-y-3">
+          <div class="text-xs font-bold text-ink flex items-center gap-1.5">
+            <i data-lucide="cable" class="w-3.5 h-3.5 text-orange-500"></i> Pengaturan Jalur Kabel Fiber
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Kategori Jalur (Warna)</label>
+              <select id="newCableType" class="w-full px-2.5 py-2 rounded-xl bg-white border border-amber-300 text-xs font-bold outline-none">
+                <option value="feeder">🔵 Biru — Kabel Feeder (Backbone)</option>
+                <option value="distribution">🟠 Oranye — Feeder Distribusi</option>
+                <option value="drop">🟡 Kuning — DropCore (End User)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Jumlah Core</label>
+              <select id="newCableCores" class="w-full px-2.5 py-2 rounded-xl bg-white border border-amber-300 text-xs font-mono font-bold outline-none">
+                <option value="1">1 Core (DropCore)</option>
+                <option value="2">2 Core</option>
+                <option value="4">4 Core</option>
+                <option value="6">6 Core</option>
+                <option value="8">8 Core</option>
+                <option value="12" selected>12 Core</option>
+                <option value="24">24 Core</option>
+                <option value="48">48 Core</option>
+                <option value="96">96 Core</option>
+                <option value="144">144 Core</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" onclick="startDrawCableRoute()" class="w-full py-2.5 px-3 rounded-xl bg-limepop hover:bg-[#2563EB] border border-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-pop-sm">
+            <i data-lucide="ruler" class="w-4 h-4"></i> Pilih Titik Jalur di Peta (Ukur Jarak) 📍
+          </button>
+        </div>
+
+        <div id="newSinglePointSection" class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-cobalt flex items-center gap-1">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Lokasi Titik (SRID 4326)
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="startPickOnMap()" class="px-3 py-1.5 rounded-xl bg-butter hover:bg-yellow-300 border border-slate-200 text-xs font-bold text-ink flex items-center gap-1 shadow-sm">
+                <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Tempel di Peta
+              </button>
+              <button type="button" onclick="refreshModalGPS()" class="px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-xs font-bold text-cobalt hover:bg-sky-100 flex items-center gap-1">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> GPS
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Latitude</label>
+              <input id="newAssetLat" type="number" step="any" required value="-7.6722" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Longitude</label>
+              <input id="newAssetLng" type="number" step="any" required value="109.6611" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+            </div>
+          </div>
+          <div id="modalCoordsHint" class="text-[11px] font-medium text-slate-500">Bisa ketik koordinat manual, ambil GPS, atau tempel langsung di peta.</div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Foto Dokumentasi Lapangan</label>
+          <label class="flex items-center justify-center gap-2 p-4 rounded-2xl border-2 border-dashed border-slate-300 hover:border-cobalt bg-slate-50 cursor-pointer transition-colors">
+            <i data-lucide="camera" class="w-5 h-5 text-slate-400"></i>
+            <span id="photoLabel" class="text-xs font-semibold text-slate-500">Tap untuk pilih foto (maks 5MB)</span>
+            <input type="file" accept="image/*" class="hidden" onchange="previewPhoto(event)" />
+          </label>
+        </div>
+
+        <button type="submit" id="modalSubmitBtn" class="w-full py-3 rounded-2xl bg-limepop hover:bg-[#2563EB] text-ink font-display font-bold text-sm border border-slate-200 shadow-pop transition-all">
+          Simpan ke Peta 🚀
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORT KOORDINAT PELANGGAN (LINK GOOGLE MAPS) -->
+  <div id="importModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-pop p-5 sm:p-6 space-y-4 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-cobalt border border-sky-200 mb-1">Import Pelanggan (PRD 6.16)</span>
+          <h3 class="font-display font-bold text-xl">Import Koordinat via Link Google Maps</h3>
+        </div>
+        <button onclick="closeImportModal()" class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Step 1: Upload & Template -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 shrink-0">
+        <label class="flex-1 flex items-center gap-3 cursor-pointer">
+          <div class="w-10 h-10 rounded-2xl bg-limepop border border-slate-200 flex items-center justify-center shrink-0">
+            <i data-lucide="file-up" class="w-5 h-5 text-ink"></i>
+          </div>
+          <div>
+            <div id="importFileName" class="text-xs font-bold text-ink">Pilih file Excel (.xlsx / .csv) atau KMZ / KML</div>
+            <div class="text-[11px] text-slate-500">Mendukung link Google Maps (?q=lat,lng, maps.app.goo.gl) & file .kmz / .kml</div>
+          </div>
+          <input id="importFileInput" type="file" accept=".xlsx,.xls,.csv,.kmz,.kml" class="hidden" onchange="handleImportFile(event)" />
+        </label>
+        <button type="button" onclick="downloadImportTemplate()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-butter/50 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 shadow-pop-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-cobalt"></i> Download Template
+        </button>
+      </div>
+
+      <!-- Step 2: Summary & Preview Table -->
+      <div id="importPreviewSection" class="hidden flex-1 overflow-hidden flex flex-col gap-3">
+        <div id="importSummary" class="flex flex-wrap items-center gap-2 text-xs font-bold shrink-0"></div>
+        <div class="flex-1 overflow-auto rounded-2xl border-2 border-slate-200">
+          <table class="w-full text-left text-[11px]">
+            <thead class="bg-slate-100 sticky top-0 font-mono uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="p-2.5">Baris</th>
+                <th class="p-2.5">Kode</th>
+                <th class="p-2.5">Nama & Paket</th>
+                <th class="p-2.5">Koordinat (Parsed)</th>
+                <th class="p-2.5">ODP / Area</th>
+                <th class="p-2.5">Status Validasi</th>
+              </tr>
+            </thead>
+            <tbody id="importPreviewBody" class="divide-y divide-slate-100 font-medium"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1 shrink-0">
+        <button type="button" onclick="closeImportModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Tutup</button>
+        <button type="button" id="btnConfirmImport" onclick="confirmImportCustomers()" disabled class="px-5 py-2.5 rounded-2xl bg-limepop disabled:opacity-40 hover:bg-[#2563EB] text-ink font-display font-bold text-xs border border-slate-200 shadow-pop-sm">
+          Import Data Valid 🚀
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT DATA ASET / CHANGE REQUEST -->
+  <div id="editModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-pop p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="editModalBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-sky-100 text-cobalt border border-sky-200 mb-1">ODP-KMG-001</span>
+          <h3 id="editModalTitle" class="font-display font-bold text-xl">Edit Data Aset</h3>
+        </div>
+        <button onclick="closeEditModal()" class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleEditSubmit(event)" class="space-y-3.5">
+        <input type="hidden" id="editAssetId" />
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Nama Aset / Pelanggan</label>
+          <input id="editAssetName" required class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Status</label>
+            <select id="editAssetStatus" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none">
+              <option value="active">Aktif</option>
+              <option value="full">Penuh (Full)</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="pending_installation">Pending Pasang</option>
+              <option value="suspended">Suspended</option>
+              <option value="nonactive">Nonaktif</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Area</label>
+            <input id="editAssetArea" required class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+          </div>
+        </div>
+
+        <div id="editExtraFieldWrap" class="hidden">
+          <label id="editExtraLabel" class="block text-xs font-bold mb-1">Paket / Kapasitas</label>
+          <input id="editExtraValue" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+        </div>
+
+        <div id="editCustomerOdpWrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama ODP Terhubung</label>
+            <input id="editCustomerOdpName" placeholder="Contoh: ODP-KBM-002" class="w-full px-3 py-2.5 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">No. HP Pelanggan</label>
+            <input id="editCustomerPhone" placeholder="Contoh: 0812-3456-7890" class="w-full px-3 py-2.5 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Redaman (dBm)</label>
+            <input id="editCustomerRxPower" placeholder="-19.5" class="w-full px-3 py-2.5 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-mono font-semibold outline-none" />
+          </div>
+        </div>
+
+        <div id="editCoordsWrap" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Latitude</label>
+            <input id="editAssetLat" type="number" step="any" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Longitude</label>
+            <input id="editAssetLng" type="number" step="any" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Deskripsi Aset</label>
+          <textarea id="editAssetDescription" rows="2" placeholder="Deskripsi aset..." class="w-full px-3 py-2 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-medium outline-none"></textarea>
+        </div>
+
+        <!-- Kolom Khusus ODP di Modal Edit -->
+        <div id="editOdpOltSection" class="hidden p-3.5 rounded-2xl bg-purple-50 border-2 border-purple-200 space-y-2.5">
+          <div class="text-xs font-bold text-lilac flex items-center gap-1.5">
+            <i data-lucide="server" class="w-3.5 h-3.5"></i> Sumber OLT (Khusus ODP)
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Ambil dari OLT</label>
+              <input id="editOdpOltName" placeholder="OLT-JKT-SEL-01" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 focus:border-lilac text-xs font-mono font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Merk OLT</label>
+              <input id="editOdpOltBrand" placeholder="Huawei / ZTE" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 focus:border-lilac text-xs font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">PON Berapa</label>
+              <input id="editOdpPonPort" placeholder="PON 1/2/3" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 focus:border-lilac text-xs font-mono font-semibold outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Khusus Jalur Kabel di Modal Edit -->
+        <div id="editCableSection" class="hidden p-3.5 bg-amber-50/70 border border-slate-200 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Kategori Kabel</label>
+              <select id="editCableType" class="w-full px-2.5 py-2 bg-white border border-slate-200 text-xs font-bold outline-none">
+                <option value="feeder">🔵 Biru — Feeder (Backbone)</option>
+                <option value="distribution">🟠 Oranye — Distribusi</option>
+                <option value="drop">🟡 Kuning — DropCore</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono font-bold text-slate-500 mb-0.5">Jumlah Core</label>
+              <select id="editCableCores" class="w-full px-2.5 py-2 bg-white border border-slate-200 text-xs font-mono font-bold outline-none">
+                <option value="1">1 Core</option>
+                <option value="2">2 Core</option>
+                <option value="4">4 Core</option>
+                <option value="6">6 Core</option>
+                <option value="8">8 Core</option>
+                <option value="12">12 Core</option>
+                <option value="24">24 Core</option>
+                <option value="48">48 Core</option>
+                <option value="96">96 Core</option>
+                <option value="144">144 Core</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" onclick="startEditExistingCableRoute()" class="w-full py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="move" class="w-3.5 h-3.5"></i> Geser / Edit Titik Rute Kabel di Peta
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Catatan Lapangan</label>
+          <textarea id="editAssetNotes" rows="2" class="w-full px-3 py-2 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-medium outline-none"></textarea>
+        </div>
+
+        <button type="submit" id="editSubmitBtn" class="w-full py-3 rounded-2xl bg-limepop hover:bg-[#2563EB] text-ink font-display font-bold text-sm border border-slate-200 shadow-pop transition-all">
+          Simpan Perubahan ✅
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH USER BARU (RBAC & AREA SCOPE) -->
+  <div id="addUserModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-pop p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-limepop border border-slate-200 mb-1">User Management</span>
+          <h3 class="font-display font-bold text-xl">Tambah User Baru</h3>
+        </div>
+        <button onclick="closeAddUserModal()" class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddUserSubmit(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama Lengkap</label>
+            <input id="newUserFullName" required placeholder="Contoh: Andi Wijaya" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Username</label>
+            <input id="newUserUsername" required placeholder="andi.teknisi" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Password</label>
+            <input id="newUserPassword" type="password" required placeholder="••••••" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Role</label>
+            <select id="newUserRole" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none">
+              <option value="Teknisi">Teknisi Lapangan</option>
+              <option value="Supervisor">Supervisor</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Template Permission</label>
+            <select id="newUserTemplate" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none">
+              <option value="Field Technician">Field Technician</option>
+              <option value="Senior Technician">Senior Technician</option>
+              <option value="Viewer">Viewer (Read Only)</option>
+              <option value="Full Supervisor">Full Supervisor</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1.5">Area Kerja (Scope)</label>
+          <div class="flex flex-wrap gap-2">
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="userArea" value="Kebumen Kota" checked class="accent-cobalt" /> Kebumen Kota
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="userArea" value="Pejagoan" class="accent-cobalt" /> Pejagoan
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="userArea" value="Karanganyar" class="accent-cobalt" /> Karanganyar
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1.5">Permission Granular</label>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] font-mono">
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-sky-50 border border-sky-100 cursor-pointer">
+              <input type="checkbox" name="userPerm" value="map.view" checked class="accent-cobalt" /> map.view
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-sky-50 border border-sky-100 cursor-pointer">
+              <input type="checkbox" name="userPerm" value="photo.upload" checked class="accent-cobalt" /> photo.upload
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-sky-50 border border-sky-100 cursor-pointer">
+              <input type="checkbox" name="userPerm" value="odp.edit" class="accent-cobalt" /> odp.edit
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-sky-50 border border-sky-100 cursor-pointer">
+              <input type="checkbox" name="userPerm" value="customer.edit" class="accent-cobalt" /> customer.edit
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-sky-50 border border-sky-100 cursor-pointer">
+              <input type="checkbox" name="userPerm" value="data.import" class="accent-cobalt" /> data.import
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-sky-50 border border-sky-100 cursor-pointer">
+              <input type="checkbox" name="userPerm" value="data.export" class="accent-cobalt" /> data.export
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-limepop hover:bg-[#2563EB] text-ink font-display font-bold text-sm border border-slate-200 shadow-pop transition-all">
+          Simpan & Aktifkan User 🚀
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH SCOPE WILAYAH -->
+  <div id="addAreaModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-pop p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-butter border border-slate-200 mb-1">Service Area</span>
+          <h3 class="font-display font-bold text-xl">Tambah Scope Wilayah</h3>
+        </div>
+        <button onclick="closeAddAreaModal()" class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddAreaSubmit(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Kode Wilayah</label>
+            <input id="newAreaCode" required placeholder="AREA-Cilandak" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama Wilayah</label>
+            <input id="newAreaName" required placeholder="Cilandak" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Deskripsi Cakupan</label>
+          <textarea id="newAreaDesc" rows="2" placeholder="Kecamatan Cilandak & sekitarnya..." class="w-full px-3 py-2 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-medium outline-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-limepop hover:bg-[#2563EB] text-ink font-display font-bold text-sm border border-slate-200 shadow-pop transition-all">
+          Simpan Scope Wilayah 🗺️
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT INFO SCOPE WILAYAH -->
+  <div id="editAreaInfoModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-pop p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-cobalt border border-sky-200 mb-1">Edit Scope</span>
+          <h3 class="font-display font-bold text-xl">Ubah Data Scope Wilayah</h3>
+        </div>
+        <button onclick="closeEditAreaInfoModal()" class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="handleEditAreaInfoSubmit(event)" class="space-y-3.5">
+        <input type="hidden" id="editAreaInfoId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Kode Wilayah</label>
+            <input id="editAreaInfoCode" required class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama Wilayah</label>
+            <input id="editAreaInfoName" required class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-sm font-semibold outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Warna Poligon</label>
+          <input id="editAreaInfoColor" type="color" class="w-full h-10 p-1 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Deskripsi Cakupan</label>
+          <textarea id="editAreaInfoDesc" rows="2" class="w-full px-3 py-2 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-medium outline-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-limepop hover:bg-[#2563EB] text-ink font-display font-bold text-sm border border-slate-200 shadow-pop transition-all">
+          Simpan Perubahan Scope ✅
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DAFTAR ASET PER KATEGORI (SEARCHABLE) -->
+  <div id="assetListModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg border border-slate-200 p-5 sm:p-6 space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <span id="assetListBadge" class="inline-block px-2.5 py-0.5 text-[10px] font-mono font-bold bg-limepop text-white border border-slate-200 mb-1">KATEGORI</span>
+          <h3 id="assetListTitle" class="font-display font-bold text-xl">Daftar Aset</h3>
+        </div>
+        <button onclick="closeAssetListModal()" class="w-9 h-9 bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative shrink-0">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input
+          id="assetListSearchInput"
+          type="text"
+          oninput="renderAssetListItems()"
+          placeholder="Cari nama, kode, atau area..."
+          class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 text-xs font-semibold outline-none focus:bg-white"
+        />
+      </div>
+
+      <!-- List Body -->
+      <div id="assetListBody" class="flex-1 overflow-y-auto divide-y divide-slate-200 border border-slate-200">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM MARKER ICON & UPLOAD LOGO (SUPERVISOR) -->
+  <div id="markerIconModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-2xl border border-slate-200 p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 text-[10px] font-mono font-bold bg-limepop text-white border border-slate-200 mb-1">SUPERVISOR ONLY</span>
+          <h3 class="font-display font-bold text-xl">Custom Marker Icon &amp; Logo Aset</h3>
+        </div>
+        <button onclick="closeMarkerIconModal()" class="w-9 h-9 bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 shrink-0">Atur icon emoji, warna, atau <b>upload foto logo icon</b> (PNG/JPG/SVG) untuk masing-masing aset di peta.</p>
+
+      <div id="markerIconGrid" class="flex-1 overflow-y-auto space-y-3 pr-1">
+        <!-- Populated dynamically by renderMarkerIconEditor() -->
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 shrink-0">
+        <button type="button" onclick="resetAllMarkerIcons()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold">Reset Semua Default</button>
+        <button type="button" onclick="saveMarkerIcons()" class="px-5 py-2 bg-limepop hover:bg-[#2563EB] text-white font-display font-bold text-xs border border-slate-200">
+          Terapkan ke Peta ✅
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH OLT BARU (INTEGRASI) -->
+  <div id="addOltModal" class="hidden fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg border border-slate-200 p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 text-[10px] font-mono font-bold bg-limepop text-white border border-slate-200 mb-1">OLT INVENTORY</span>
+          <h3 id="oltModalTitle" class="font-display font-bold text-xl">Tambah Perangkat OLT</h3>
+        </div>
+        <button onclick="closeAddOltModal()" class="w-9 h-9 bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddOltSubmit(event)" class="space-y-3.5">
+        <input type="hidden" id="editOltId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama / Kode OLT</label>
+            <input id="newOltName" required placeholder="OLT-HIOSO-KMG-02" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-mono font-bold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Merk / Vendor</label>
+            <select id="newOltBrand" onchange="onOltBrandChange()" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-bold outline-none">
+              <option value="Hioso">Hioso (EPON)</option>
+              <option value="HSGQ">HSGQ (EPON / GPON)</option>
+              <option value="C-Data">C-Data / CDAT (EPON / GPON)</option>
+              <option value="ZTE">ZTE (C320 / C300 / C600)</option>
+              <option value="Huawei">Huawei (MA5608T / MA5800)</option>
+              <option value="FiberHome">FiberHome (AN5516)</option>
+              <option value="VSOL">V-SOL (V1600D / V1600G)</option>
+              <option value="Lainnya">Lainnya (Generic OLT)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Model / Tipe</label>
+            <input id="newOltModel" list="oltModelPresets" required placeholder="Contoh: HA7302CS / ZXA10 C320 / C300" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-semibold outline-none" />
+            <datalist id="oltModelPresets">
+              <option value="HA7302CST v7.79 (EPON 2-PON)"></option>
+              <option value="HA7302CS (EPON 2-PON)"></option>
+              <option value="HA7304 (EPON 4-PON)"></option>
+              <option value="HSGQ-XE08ID (EPON 8-PON)"></option>
+              <option value="HSGQ-E04 (EPON 4-PON)"></option>
+              <option value="HSGQ-G08 (GPON 8-PON)"></option>
+              <option value="C-Data FD1204S (EPON 4-PON)"></option>
+              <option value="C-Data FD1608S (GPON 8-PON)"></option>
+              <option value="ZTE ZXA10 C320 (GPON)"></option>
+              <option value="ZTE ZXA10 C300 (GPON)"></option>
+              <option value="ZTE ZXA10 C600 (GPON)"></option>
+              <option value="Huawei MA5608T"></option>
+              <option value="Huawei MA5800-X7"></option>
+              <option value="FiberHome AN5516-06"></option>
+              <option value="V-SOL V1600D4 (EPON 4-PON)"></option>
+              <option value="V-SOL V1600G1 (GPON 8-PON)"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Total Port PON</label>
+            <select id="newOltPonCount" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-mono font-bold outline-none">
+              <option value="2">2 PON</option>
+              <option value="4">4 PON</option>
+              <option value="8">8 PON</option>
+              <option value="16">16 PON</option>
+              <option value="32">32 PON</option>
+              <option value="64">64 PON</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">IP Address / Host</label>
+            <input id="newOltIp" required placeholder="192.168.100.10" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Port Web Remote</label>
+            <input id="newOltPort" type="number" min="1" max="65535" required value="80" placeholder="80 / 8080" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Area / Lokasi POP</label>
+            <input id="newOltArea" required value="Kebumen Kota" placeholder="Kebumen Kota" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-semibold outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Username OLT</label>
+            <input id="newOltUsername" placeholder="admin" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-mono font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Password OLT</label>
+            <input id="newOltPassword" type="password" placeholder="••••••" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-semibold outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Protokol Integrasi</label>
+            <select id="newOltProtocol" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-semibold outline-none">
+              <option value="HTTP Web">HTTP Web (Remote Web)</option>
+              <option value="SNMP / Telnet CLI">SNMP / Telnet CLI (HSGQ / ZTE / Huawei)</option>
+              <option value="SNMP v2c/v3">SNMP v2c/v3</option>
+              <option value="REST API Bridge">REST API Bridge (HSGQ / C-Data)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Status Koneksi Real-time</label>
+            <div class="flex items-center gap-2">
+              <div id="newOltStatusPreview" class="flex-1 px-3 py-2 bg-slate-100 border-2 border-slate-200 text-xs font-mono font-bold text-slate-600">Otomatis dicek saat simpan</div>
+              <button type="button" onclick="testOltConnectionInModal()" class="px-2.5 py-2 bg-butter hover:bg-yellow-300 border border-slate-200 text-xs font-bold shrink-0">🔍 Cek</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Catatan</label>
+          <textarea id="newOltNotes" rows="2" placeholder="Keterangan rak, uplink, atau SNMP community..." class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-200 focus:border-cobalt text-xs font-medium outline-none"></textarea>
+        </div>
+
+        <button type="submit" id="oltModalSubmitBtn" class="w-full py-3 bg-limepop hover:bg-[#2563EB] text-white font-display font-bold text-sm border border-slate-200">
+          Simpan Perangkat OLT 🖥️
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Nama ONU di Sistem -->
+  <div id="editOnuSystemModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-bento overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-base text-[#1E293B]">Edit Nama ONU (Sistem)</h3>
+          <p id="editOnuSystemMeta" class="text-[11px] font-mono text-[#64748B] mt-0.5">—</p>
+        </div>
+        <button type="button" onclick="closeEditOnuSystemModal()" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center font-bold text-slate-600">✕</button>
+      </div>
+      <form onsubmit="saveEditOnuSystem(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editOnuSystemOltId" />
+        <input type="hidden" id="editOnuSystemKey" />
+        <div>
+          <label class="block text-xs font-bold text-[#1E293B] mb-1">Nama Pelanggan / ONU di Sistem</label>
+          <input id="editOnuSystemName" required placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-semibold outline-none focus:bg-white" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeEditOnuSystemModal()" class="flex-1 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-[#1E293B]">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white text-xs font-bold shadow-sm">Simpan Perubahan ✅</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Deskripsi Wilayah per PON -->
+  <div id="editPonDescModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-bento overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-base text-[#1E293B]">Deskripsi Wilayah Port PON</h3>
+          <p id="editPonDescMeta" class="text-[11px] font-mono text-[#64748B] mt-0.5">—</p>
+        </div>
+        <button type="button" onclick="closeEditPonDescModal()" class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center font-bold text-slate-600">✕</button>
+      </div>
+      <form onsubmit="saveEditPonDesc(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editPonDescOltId" />
+        <input type="hidden" id="editPonDescPort" />
+        <div>
+          <label class="block text-xs font-bold text-[#1E293B] mb-1">Keterangan Wilayah / Area PON</label>
+          <input id="editPonDescInput" placeholder="Contoh: Wilayah Keposan Timur / Jalur Jl. Pemuda" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#3978E8] text-xs font-semibold outline-none focus:bg-white" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeEditPonDescModal()" class="flex-1 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-[#1E293B]">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#3978E8] hover:bg-[#2563EB] text-white text-xs font-bold shadow-sm">Simpan Deskripsi ✅</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
