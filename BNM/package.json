@@ -1,9 +1,0 @@
-{
-  "name": "isp-maps-genz-ui",
-  "version": "1.0.0",
-  "private": true,
-  "description": "BNM — Barada Network Maps (FTTH GIS & Real-time OLT Sync)",
-  "engines": {
-    "node": ">=18.0.0"
-  }
-}
